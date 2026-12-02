@@ -1,7 +1,7 @@
 import type { Timesheet, User } from '../shared/types'
 import { HttpError } from './errors'
 import type { Store } from './store'
-import { dayOf, daysOf, weekRange } from './weeks'
+import { dayOf, daysOf } from './weeks'
 
 export function requireUser(store: Store, userId: string | undefined): User {
   const user = userId ? store.users.get(userId) : undefined
@@ -18,19 +18,16 @@ export function requireTimesheetOf(store: Store, viewer: User, userId: string) {
   return owner
 }
 
-// A week of someone's time, day by day. An entry counts on the day it starts.
+// A week of someone's time, day by day. An entry counts on the day it starts where its owner
+// lives, whoever is looking.
 export function getTimesheet(store: Store, viewer: User, userId: string, week: string): Timesheet {
   const owner = requireTimesheetOf(store, viewer, userId)
-  const { start, end } = weekRange(week)
   const entries = store.entries
     .filter((entry) => entry.userId === owner.id)
-    .filter((entry) => {
-      const at = new Date(entry.startedAt)
-      return at >= start && at < end
-    })
-    .sort((a, b) => a.startedAt.localeCompare(b.startedAt))
+    .map((entry) => ({ entry, date: dayOf(entry.startedAt, owner.timeZone) }))
+    .sort((a, b) => a.entry.startedAt.localeCompare(b.entry.startedAt))
   const days = daysOf(week).map((date) => {
-    const ofDay = entries.filter((entry) => dayOf(entry.startedAt) === date)
+    const ofDay = entries.filter((dated) => dated.date === date).map((dated) => dated.entry)
     return { date, minutes: ofDay.reduce((sum, entry) => sum + entry.minutes, 0), entries: ofDay }
   })
   return {

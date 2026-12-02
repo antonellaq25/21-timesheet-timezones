@@ -38,6 +38,9 @@ export function TimesheetPage({ week }: { week: string }) {
 
   if (!me) return <p>{error ?? 'Loading…'}</p>
 
+  // Times are shown where the timesheet's owner lives, like its days, not where the viewer is
+  const owner = people.find((person) => person.id === timesheet?.userId) ?? me
+
   return (
     <main>
       <h1>Timesheet, {week}</h1>
@@ -65,7 +68,7 @@ export function TimesheetPage({ week }: { week: string }) {
               <ul>
                 {day.entries.map((entry) => (
                   <li key={entry.id}>
-                    {formatTime(entry.startedAt)} {formatMinutes(entry.minutes)} {entry.note}
+                    {formatTime(entry.startedAt, owner.timeZone)} {formatMinutes(entry.minutes)} {entry.note}
                   </li>
                 ))}
               </ul>
