@@ -13,8 +13,10 @@ afterEach(() => {
 function setup(userId: string) {
   const store = new Store()
   store.addUser({ id: 'tom', name: 'Tom Hardy', role: 'employee', timeZone: 'Europe/London' })
+  store.addUser({ id: 'reni', name: 'Reni', role: 'employee', timeZone: 'Europe/Sofia' })
   store.addUser({ id: 'max', name: 'Max Planck', role: 'manager', timeZone: 'America/New_York' })
   store.addEntry({ userId: 'tom', startedAt: '2026-11-17T09:00:00Z', minutes: 135, note: 'Stock count' })
+  store.addEntry({ userId: 'reni', startedAt: '2026-11-15T22:30:00Z', minutes: 120, note: 'Early start' })
   installTestServer(store, userId)
   return store
 }
@@ -34,5 +36,14 @@ describe('TimesheetPage', () => {
     render(<TimesheetPage week="2026-W47" />)
     await userEvent.selectOptions(await screen.findByRole('combobox'), 'tom')
     expect(await screen.findByText('Week total: 2:15')).toBeTruthy()
+  })
+
+  it.each(['reni', 'max'])('shows %s the day and time where the employee lives', async (viewer) => {
+    setup(viewer)
+    render(<TimesheetPage week="2026-W47" />)
+    if (viewer === 'max') await userEvent.selectOptions(await screen.findByRole('combobox'), 'reni')
+    const entry = await screen.findByText(/Early start/)
+    expect(entry.textContent).toBe('00:30 2:00 Early start')
+    expect(entry.closest('section')?.getAttribute('aria-label')).toBe('Mon 16 Nov')
   })
 })
